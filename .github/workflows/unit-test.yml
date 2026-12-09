@@ -62,9 +62,6 @@ jobs:
           PORT: 8545
       - name: Deploy on Local
         run: |
-          export DeployerPrivateKey="$(node -e 'process.stdout.write(require("ethers").Wallet.createRandom().privateKey)')"
-          deployer="$(node -e 'process.stdout.write(new (require("ethers").Wallet)(process.env.DeployerPrivateKey).address)')"
-          cast rpc anvil_setBalance "$deployer" 0x3635c9adc5dea00000 --rpc-url http://127.0.0.1:8545
           npx hardhat run scripts/1-deploy.ts --network local
           sleep 5
       - name: Unit Test

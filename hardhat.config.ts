@@ -4,10 +4,17 @@ import 'dotenv/config';
 
 const {DeployerPrivateKey, RelayerPrivateKey, BSC_MN, OP_MN} = process.env;
 const deployerAccounts = DeployerPrivateKey ? [DeployerPrivateKey] : [];
-// A relayer-only configuration must not make the relayer the default deployer.
-const localAccounts = DeployerPrivateKey && RelayerPrivateKey
-    ? [DeployerPrivateKey, RelayerPrivateKey]
-    : deployerAccounts;
+const testRpcUrl = process.env.RPC_TEST || "http://127.0.0.1:8545";
+const localRpcUrl = process.env.BSC_LOCAL || "http://127.0.0.1:8545";
+
+function developmentAccounts(url: string): string[] | "remote" {
+    if (DeployerPrivateKey) {
+        return RelayerPrivateKey ? [DeployerPrivateKey, RelayerPrivateKey] : deployerAccounts;
+    }
+    // Use unlocked Anvil accounts only on loopback and never use a relayer as deployer.
+    const loopback = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?#]|$)/i;
+    return !RelayerPrivateKey && loopback.test(url) ? "remote" : [];
+}
 
 const config: HardhatUserConfig = {
     solidity: {
@@ -26,12 +33,12 @@ const config: HardhatUserConfig = {
 
     networks: {
         'test': {
-            url: process.env.RPC_TEST || "http://127.0.0.1:8545",
-            accounts: localAccounts,
+            url: testRpcUrl,
+            accounts: developmentAccounts(testRpcUrl),
         },
         'local': {
-            url: process.env.BSC_LOCAL || "http://127.0.0.1:8545",
-            accounts: localAccounts,
+            url: localRpcUrl,
+            accounts: developmentAccounts(localRpcUrl),
             gasPrice: 10 * 1e9
         },
         'bsc-testnet': {
