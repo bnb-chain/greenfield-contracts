@@ -30,10 +30,12 @@ const getLogsFromReceipt = async (txHash: string) => {
 
 const decodeTx = async (txHash: string) => {
     const [operator] = await ethers.getSigners();
-    const balance = await ethers.provider.getBalance(operator.address);
     const network = await ethers.provider.getNetwork();
     log('network', network);
-    log('operator.address: ', operator.address, toHuman(balance));
+    if (operator) {
+        const balance = await ethers.provider.getBalance(operator.address);
+        log('operator.address: ', operator.address, toHuman(balance));
+    }
 
     const chainId = network.chainId;
     const {

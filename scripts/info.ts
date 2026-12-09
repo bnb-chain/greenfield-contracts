@@ -9,8 +9,10 @@ const main = async () => {
     const contracts: any = require(`../deployment/${chainId}-deployment.json`);
 
     const [operator] = await ethers.getSigners();
-    const balance = await ethers.provider.getBalance(operator.address);
-    log('operator.address: ', operator.address, toHuman(balance));
+    if (operator) {
+        const balance = await ethers.provider.getBalance(operator.address);
+        log('operator.address: ', operator.address, toHuman(balance));
+    }
 
     const tokenHub = (await ethers.getContractAt('TokenHub', contracts.TokenHub)) as TokenHub;
     log('versionInfo', await tokenHub.versionInfo());
