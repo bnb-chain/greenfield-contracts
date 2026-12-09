@@ -4,17 +4,11 @@ import 'dotenv/config';
 
 const {DeployerPrivateKey, RelayerPrivateKey, BSC_MN, OP_MN} = process.env;
 const deployerAccounts = DeployerPrivateKey ? [DeployerPrivateKey] : [];
+const developmentAccounts = DeployerPrivateKey && RelayerPrivateKey
+    ? [DeployerPrivateKey, RelayerPrivateKey] : deployerAccounts;
 const testRpcUrl = process.env.RPC_TEST || "http://127.0.0.1:8545";
 const localRpcUrl = process.env.BSC_LOCAL || "http://127.0.0.1:8545";
-
-function developmentAccounts(url: string): string[] | "remote" {
-    if (DeployerPrivateKey) {
-        return RelayerPrivateKey ? [DeployerPrivateKey, RelayerPrivateKey] : deployerAccounts;
-    }
-    // Use unlocked Anvil accounts only on loopback and never use a relayer as deployer.
-    const loopback = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?#]|$)/i;
-    return !RelayerPrivateKey && loopback.test(url) ? "remote" : [];
-}
+const loopbackRpc = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?#]|$)/i;
 
 const config: HardhatUserConfig = {
     solidity: {
@@ -34,11 +28,11 @@ const config: HardhatUserConfig = {
     networks: {
         'test': {
             url: testRpcUrl,
-            accounts: developmentAccounts(testRpcUrl),
+            accounts: !DeployerPrivateKey && loopbackRpc.test(testRpcUrl) ? "remote" : developmentAccounts,
         },
         'local': {
             url: localRpcUrl,
-            accounts: developmentAccounts(localRpcUrl),
+            accounts: loopbackRpc.test(localRpcUrl) ? "remote" : developmentAccounts,
             gasPrice: 10 * 1e9
         },
         'bsc-testnet': {
