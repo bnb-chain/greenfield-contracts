@@ -69,11 +69,7 @@ contract MultiMessage is MultiStorage, CmnHub, IMultiMessage {
             (bool success, bytes memory result) = target.call{ value: value }(data);
             require(success, "call reverted");
 
-            (, , uint256 _relayFee, uint256 _ackRelayFee, address _sender) = abi.decode(
-                result,
-                (uint8, bytes, uint256, uint256, address)
-            );
-            require(_msgSender == _sender, "invalid sender");
+            (uint256 _relayFee, uint256 _ackRelayFee) = _validateMessage(target, _msgSender, result);
 
             _totalRelayFee += _relayFee;
             _totalAckRelayFee += _ackRelayFee;
@@ -93,6 +89,21 @@ contract MultiMessage is MultiStorage, CmnHub, IMultiMessage {
 
         emit MultiMessageSent(_msgSender, _targets, _data, _values);
         return true;
+    }
+
+    function _validateMessage(
+        address target,
+        address sender,
+        bytes memory result
+    ) private view returns (uint256 relayFee, uint256 ackRelayFee) {
+        (uint8 id, , uint256 fee, uint256 ackFee, address preparedSender) = abi.decode(
+            result,
+            (uint8, bytes, uint256, uint256, address)
+        );
+        require(sender == preparedSender, "invalid sender");
+        // Apply the same target/channel permission as a direct sendSynPackage call.
+        require(ICrossChain(CROSS_CHAIN).registeredContractChannelMap(target, id), "channel not registered");
+        return (fee, ackFee);
     }
 
     function handleAckPackage(
@@ -141,7 +152,7 @@ contract MultiMessage is MultiStorage, CmnHub, IMultiMessage {
         override
         returns (uint256 version, string memory name, string memory description)
     {
-        return (900_003, "MultiMessage", "support ERC2771Forwarder");
+        return (900_004, "MultiMessage", "validate target channel permissions");
     }
 
     function _getMultiMessageSequence(uint256 index, uint64 sequence) internal pure returns (uint64) {

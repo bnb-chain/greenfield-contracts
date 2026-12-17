@@ -48,7 +48,7 @@ contract CrossChain is Config, Initializable, ICrossChain {
     uint256 public txCounter;
     int64 public oracleSequence;
     mapping(uint8 => address) public channelHandlerMap;
-    mapping(address => mapping(uint8 => bool)) public registeredContractChannelMap;
+    mapping(address => mapping(uint8 => bool)) public override registeredContractChannelMap;
     mapping(uint8 => uint64) public channelSendSequenceMap;
     mapping(uint8 => uint64) public channelReceiveSequenceMap;
 
